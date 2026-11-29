@@ -15,7 +15,7 @@
 
 ## 相关测评
 
- - [心率监测仪项目 | DF创客社区](https://mc.dfrobot.com.cn/article-385910.html)
+ - [【ESP32-S31】心率监测仪项目 | DF创客社区](https://mc.dfrobot.com.cn/article-385910.html)
 
  - [【 Beetle ESP32 C6 开发板】多功能心率监测仪 | DF创客社区](https://mc.dfrobot.com.cn/article-387531.html) 
 
