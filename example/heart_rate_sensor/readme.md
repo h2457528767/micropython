@@ -13,3 +13,12 @@
 - 心率传感器体积小巧，可以佩戴于手指、手腕等检测位置。
 
 
+## 相关测评
+
+ - [心率监测仪项目 | DF创客社区](https://mc.dfrobot.com.cn/article-385910.html)
+
+ - [【 Beetle ESP32 C6 开发板】多功能心率监测仪 | DF创客社区](https://mc.dfrobot.com.cn/article-387531.html) 
+
+ - [【RA-Eco-RA2T1开发板】心率监测仪-CSDN博客](https://blog.csdn.net/qq_36654593/article/details/163383156)
+
+
