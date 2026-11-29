@@ -9,8 +9,8 @@ WIFI_SSID = "D106-108"
 WIFI_PASS = "kobe2016"
 
 I2C_ID   = 0
-I2C_SCL  = 22          # 按实际接线
-I2C_SDA  = 23          # 按实际接线
+I2C_SCL  = 1          # 按实际接线
+I2C_SDA  = 2          # 按实际接线
 I2C_FREQ = 400000
 
 SAMPLE_MS = 250       # 采样周期 ms
