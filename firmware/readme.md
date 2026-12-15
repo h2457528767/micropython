@@ -7,3 +7,4 @@ MicroPython firmware for some boards.
  - FPB-RA6E2
  - WT99P4C5-S1
  - FPB-RA6E1
+ - FPB-RA4E2
