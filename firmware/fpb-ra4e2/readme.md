@@ -13,7 +13,7 @@
 | --------- | ------------------------------------------------------------ |
 | MCU       | R7FA4E2B93CFM：Arm Cortex-M33 @ **100 MHz** |
 | 代码闪存  | **128 KB**                                   |
-| 数据闪存  | 4 KB @0x4017_0000                              |
+| 数据闪存  | 4 KB                             |
 | SRAM      | **40 KB**                                                    |
 | FPU       | 单精度，MicroPython 使用 `MICROPY_FLOAT_IMPL_FLOAT`          |
 | 调试/串口 | 板载 J-Link OB（USB-C），虚拟串口 = REPL 控制台              |
@@ -29,7 +29,7 @@ Memory region         Used Size  Region Size  %age Used
            RAM:       38360 B        40 KB     93.65%
 ```
 
-RAM 38.4 KB 中含 MicroPython GC 堆 16 KB（`CONFIG_MICROPY_HEAP_SIZE`）、
+RAM 38.4 KB 中含 MicroPython GC 堆 16 KB、
 Zephyr kheap 8 KB、主线程栈 6 KB、工作队列栈 2 KB。
 
 ---
@@ -50,21 +50,21 @@ Zephyr kheap 8 KB、主线程栈 6 KB、工作队列栈 2 KB。
 
 | 排针 | 芯片脚 | GPIO 地址（MicroPython 元组） | 复用功能（本固件已启用）           |
 | ---- | ------ | ----------------------------- | ---------------------------------- |
-| D0   | P410   | `("ioport4",10)`              | **UART0 RX**（控制台，勿作 GPIO）  |
-| D1   | P411   | `("ioport4",11)`              | **UART0 TX**（控制台，勿作 GPIO）  |
-| D2   | P105   | `("ioport1",5)`               | GPIO（GTIOC1A 备用脚，默认未映射） |
-| D3   | P408   | `("ioport4",8)`               | GPIO（v2 起 PWM 已裁剪）           |
-| D4   | P500   | `("ioport5",0)`               | GPIO / ADC ch16（可当 A6）         |
-| D5   | P409   | `("ioport4",9)`               | GPIO（v2 起 PWM 已裁剪）           |
+| D0   | P410   | `("ioport4",10)`              | **UART0 RX**（控制台）  |
+| D1   | P411   | `("ioport4",11)`              | **UART0 TX**（控制台）  |
+| D2   | P105   | `("ioport1",5)`               | GPIO（GTIOC1A 未映射） |
+| D3   | P408   | `("ioport4",8)`               | GPIO（PWM 已裁剪）           |
+| D4   | P500   | `("ioport5",0)`               | GPIO / ADC ch16（可 A6）         |
+| D5   | P409   | `("ioport4",9)`               | GPIO（PWM 已裁剪）           |
 | D6   | P113   | `("ioport1",13)`              | GPIO                               |
 | D7   | P406   | `("ioport4",6)`               | GPIO                               |
 | D8   | P405   | `("ioport4",5)`               | GPIO                               |
 | D9   | P403   | `("ioport4",3)`               | GPIO                               |
 | D10  | P301   | `("ioport3",1)`               | GPIO                               |
-| D11  | P109   | `("ioport1",9)`               | GPIO（v2 起 SPI 已裁剪）           |
-| D12  | P110   | `("ioport1",10)`              | GPIO（v2 起 SPI 已裁剪）           |
-| D13  | P111   | `("ioport1",11)`              | GPIO（v2 起 SPI 已裁剪）           |
-| SCL  | P100   | `("ioport1",0)`               | **I2C SCL**（软件 I2C，见 §6.1）   |
+| D11  | P109   | `("ioport1",9)`               | GPIO（SPI 已裁剪）           |
+| D12  | P110   | `("ioport1",10)`              | GPIO（SPI 已裁剪）           |
+| D13  | P111   | `("ioport1",11)`              | GPIO（SPI 已裁剪）           |
+| SCL  | P100   | `("ioport1",0)`               | **I2C SCL**（软件 I2C）   |
 | SDA  | P101   | `("ioport1",1)`               | **I2C SDA**                        |
 
 ### 模拟输入 A0–A5(+A6)
@@ -87,10 +87,10 @@ Zephyr kheap 8 KB、主线程栈 6 KB、工作队列栈 2 KB。
 | ------ | ------ | --------------- | ----------------------------------- |
 | LED1   | P207   | `("ioport2",7)` | 跳线 JP E8                          |
 | LED2   | P206   | `("ioport2",6)` | 跳线 JP E7                          |
-| SW1    | P304   | `("ioport3",4)` | 跳线 JP E24，按下=0（内部上拉可用） |
+| SW1    | P304   | `("ioport3",4)` | 跳线 JP E24                         |
 | RESET# | P208   | —               | 复位网络                            |
 
 
 ---
 
-
+测试详见：[https://bbs.eeworld.com.cn/thread-1380945-1-1.html](https://bbs.eeworld.com.cn/thread-1380945-1-1.html) . 
