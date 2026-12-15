@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手写数字识别</title>
+<style>
+:root{--bg:#0b1020;--panel:#151d31;--line:#29334b;--text:#eef2ff;--muted:#94a3b8;--green:#34d399;--red:#fb7185;--accent:#818cf8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#1e294b 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;min-height:100vh;padding:24px}
+main{max-width:1120px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}h1{font-size:24px;margin:0}header p{margin:4px 0 0;color:var(--muted);font-size:13px}.badge{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);white-space:nowrap;font-size:13px}.badge.on{color:var(--green);border-color:#28614e;background:#102c24}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.panel{background:linear-gradient(160deg,#182137,#111827);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 18px 45px #0003}.panel h2{font-size:16px;margin:0 0 14px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}button,select,input{font:inherit;border-radius:9px;border:1px solid var(--line);background:#0e1525;color:var(--text);padding:10px 13px}button{cursor:pointer;font-weight:600}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.4;cursor:not-allowed}button.primary{background:var(--accent);border-color:var(--accent);color:#0b1020}button.danger{color:var(--red)}input{min-width:0;flex:1}select{padding:10px 8px}
+.canvas-wrap{background:#05070c;border:1px solid #303a52;border-radius:12px;padding:10px;display:flex;justify-content:center}canvas{display:block;width:100%;max-width:380px;aspect-ratio:1;background:#000;border-radius:6px;touch-action:none;cursor:crosshair}.actions{display:flex;gap:10px;margin:14px 0}.actions button{flex:1;padding:12px}.hint{color:var(--muted);font-size:12px;margin:0}
+.result{display:flex;align-items:center;gap:16px;background:#0d1423;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}.number{width:68px;height:68px;border-radius:12px;background:#202b45;display:grid;place-items:center;font-size:40px;font-weight:750;color:#a5b4fc}.meta strong{display:block;font-size:17px}.meta span{color:var(--muted);font-size:13px}.bars{display:grid;gap:5px}.bar-row{display:grid;grid-template-columns:18px 1fr 45px;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.track{height:8px;border-radius:5px;background:#242e43;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#6366f1,#a5b4fc);transition:width .25s}.bar-row.best{color:#c7d2fe}.bar-row.best .fill{background:linear-gradient(90deg,#34d399,#6ee7b7)}.percent{text-align:right;font-variant-numeric:tabular-nums}
+.terminal{background:#05080f;border:1px solid #273147;border-radius:10px;height:120px;overflow:auto;padding:12px;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;word-break:break-word}.line{color:#b6c2d9}.line .tag{color:#64748b}.line.rx{color:#7dd3fc}.line.tx{color:#fcd34d}.line.error{color:#fda4af}.line.ok{color:#6ee7b7}.terminal-tools{display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px;font-size:12px;color:var(--muted)}.terminal-tools button{padding:5px 9px;font-size:12px}.command{display:flex;gap:8px}.command input{font-family:ui-monospace,Consolas,monospace;font-size:13px}.notice{border-left:3px solid var(--accent);padding:8px 12px;background:#1c2540;color:#b9c5df;font-size:12px;margin-top:16px;border-radius:0 8px 8px 0}
+@media(max-width:850px){body{padding:14px}.grid{grid-template-columns:1fr}header{align-items:flex-start}h1{font-size:20px}.panel{padding:15px}.terminal{height:240px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>手写数字识别</h1><p>USB Serial · 115200</p></div><span class="badge" id="status">● 未连接</span></header>
+<div class="grid">
+  <section class="panel">
+    <h2>识别画板</h2>
+    <div class="toolbar">
+      <button class="primary" id="connect">连接串口</button>
+      <select id="baud" aria-label="波特率"><option selected>115200</option><option>9600</option><option>57600</option><option>230400</option></select>
+      <button id="disconnect" disabled>断开</button>
+    </div>
+    <div class="canvas-wrap"><canvas id="cv" width="280" height="280" aria-label="手写数字画板"></canvas></div>
+    <div class="actions"><button id="clr">清除画板</button><button class="primary" id="rec" disabled>开始识别</button></div>
+    <p class="hint">在画布上手写 0–9。像素归一化为 28×28，串口发送数据。</p>
+    <div class="notice" id="support">浏览器打开本页，连接串口。</div>
+  </section>
+  <section class="panel">
+    <h2>识别结果</h2>
+    <div class="result"><div class="number" id="num">--</div><div class="meta"><strong id="cf">等待识别</strong><span id="detail">尚未连接设备</span></div></div>
+    <div class="bars" id="bars"></div>
+    <h2 style="margin-top:22px">终端控制台</h2>
+    <div class="terminal" id="terminal" role="log" aria-live="polite"></div>
+    <div class="terminal-tools"><label><input type="checkbox" id="autoscroll" checked style="width:auto"> 自动滚动</label><button id="clearLog">清空日志</button></div>
+    <form class="command" id="commandForm"><input id="command" placeholder="输入 PING / STATUS / HELP" autocomplete="off" spellcheck="false" disabled><button id="send" disabled>发送</button></form>
+  </section>
+</div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('cv'), ctx = canvas.getContext('2d', {willReadFrequently:true});
+const terminal = $('terminal');
+let port = null, reader = null, writer = null, connected = false, busy = false, resultTimer = null;
+let drawing = false, lx = 0, ly = 0, rxBuffer = '', logPaused = false;
+
+function resetCanvas(){
+  ctx.fillStyle = '#000'; ctx.fillRect(0,0,280,280);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 18; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  drawing = false;
+}
+function showResult(n,c,detail){$('num').textContent=n;$('cf').textContent=c;$('detail').textContent=detail;}
+function showBars(p){
+  $('bars').innerHTML = p.map((v,k)=>{
+    const w=Math.round(v*100), best=v===Math.max(...p);
+    return '<div class="bar-row'+(best?' best':'')+'"><b>'+k+'</b><div class="track"><div class="fill" style="width:'+w+'%"></div></div><span class="percent">'+w+'%</span></div>';
+  }).join('');
+}
+function log(text,kind=''){
+  if(logPaused) return;
+  const nearBottom=terminal.scrollHeight-terminal.scrollTop-terminal.clientHeight<40;
+  const line=document.createElement('div'); line.className='line '+kind;
+  const time=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  line.textContent='['+time+'] '+text; terminal.appendChild(line);
+  while(terminal.childElementCount>500) terminal.firstElementChild.remove();
+  if($('autoscroll').checked || nearBottom) terminal.scrollTop=terminal.scrollHeight;
+}
+function setConnected(on){
+  connected=on; $('connect').disabled=on; $('disconnect').disabled=!on;
+  $('rec').disabled=!on||busy; $('command').disabled=!on; $('send').disabled=!on;
+  $('baud').disabled=on; $('status').classList.toggle('on',on);
+  $('status').textContent=on?'● 已连接':'● 未连接';
+  if(!on){writer=null;showResult('--','等待识别','尚未连接设备');}
+}
+function pos(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*280/r.width,(e.clientY-r.top)*280/r.height];}
+function dot(x,y){ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();}
+canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);drawing=true;const p=pos(e);lx=p[0];ly=p[1];dot(lx,ly);});
+canvas.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const p=pos(e);ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(p[0],p[1]);ctx.stroke();lx=p[0];ly=p[1];});
+canvas.addEventListener('pointerup',()=>drawing=false);
+canvas.addEventListener('pointercancel',()=>drawing=false);
+
+// 与原页面一致：bbox 缩放至 20px，再做质心居中。
+function to28(){
+  const src=ctx.getImageData(0,0,280,280).data;
+  let minX=280,minY=280,maxX=-1,maxY=-1;
+  for(let y=0;y<280;y++)for(let x=0;x<280;x++){
+    if(src[(y*280+x)*4]>30){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+  }
+  if(maxX<0)return null;
+  const w=maxX-minX+1,h=maxY-minY+1,s=20/Math.max(w,h);
+  const dw=Math.max(1,Math.round(w*s)),dh=Math.max(1,Math.round(h*s));
+  const t=document.createElement('canvas');t.width=t.height=28;
+  const c=t.getContext('2d',{willReadFrequently:true});c.fillStyle='#000';c.fillRect(0,0,28,28);c.imageSmoothingEnabled=true;
+  c.drawImage(canvas,minX,minY,w,h,Math.round((28-dw)/2),Math.round((28-dh)/2),dw,dh);
+  const d=c.getImageData(0,0,28,28).data;let sx=0,sy=0,sum=0;
+  for(let y=0;y<28;y++)for(let x=0;x<28;x++){const v=d[(y*28+x)*4];sx+=x*v;sy+=y*v;sum+=v;}
+  const out=new Uint8Array(784);
+  if(sum>0){
+    const dx=13.5-sx/sum,dy=13.5-sy/sum,t2=document.createElement('canvas');t2.width=t2.height=28;
+    const c2=t2.getContext('2d',{willReadFrequently:true});c2.fillStyle='#000';c2.fillRect(0,0,28,28);c2.drawImage(t,dx,dy);
+    const d2=c2.getImageData(0,0,28,28).data;for(let i=0;i<784;i++)out[i]=d2[i*4];
+  }else for(let i=0;i<784;i++)out[i]=d[i*4];
+  return out;
+}
+async function writeBytes(bytes){
+  if(!connected || !writer) throw new Error('串口未连接');
+  await writer.write(bytes);
+}
+async function sendCommand(cmd){
+  if(!connected)return;
+  const text=cmd.trim();if(!text)return;
+  try{await writeBytes(new TextEncoder().encode(text+'\n'));log('TX  '+text,'tx');}
+  catch(e){log('发送失败：'+e.message,'error');}
+}
+function handleMessage(text){
+  let j;try{j=JSON.parse(text);}catch(_){log('RX  '+text,'rx');return;}
+  log('RX  '+JSON.stringify(j),'rx');
+  if(j.type==='ready'){showResult('--','设备就绪','空闲内存 '+(j.free||0)+' 字节');log('串口设备已就绪','ok');}
+  else if(j.type==='pong')log('PING → PONG','ok');
+  else if(j.type==='status')log('状态：'+(j.baud||'')+' baud，'+(j.pixels||'')+' 像素','ok');
+  else if(j.type==='result'){
+    clearTimeout(resultTimer);resultTimer=null;busy=false;$('rec').disabled=!connected;
+    showResult(String(j.digit),'置信度 '+(j.confidence*100).toFixed(1)+'%','识别耗时 '+(j.elapsed_ms||0)+' ms');
+    showBars(j.probabilities);log('识别结果：'+j.digit,'ok');
+  }else if(j.type==='error'){
+    clearTimeout(resultTimer);resultTimer=null;busy=false;$('rec').disabled=!connected;
+    showResult('!','识别失败',j.msg||'设备错误');log('设备错误：'+(j.msg||'未知错误'),'error');
+  }else if(j.type==='log')log('设备：'+(j.msg||''),'rx');
+}
+async function readLoop(){
+  const decoder=new TextDecoder();
+  try{
+    while(connected && reader){
+      const {value,done}=await reader.read();
+      if(done)break;
+      if(value){
+        rxBuffer+=decoder.decode(value,{stream:true});
+        if(rxBuffer.length>65536){rxBuffer='';log('接收缓冲溢出，已清空','error');}
+        let idx;
+        while((idx=rxBuffer.indexOf('\n'))>=0){
+          const line=rxBuffer.slice(0,idx).replace(/\r$/,'');rxBuffer=rxBuffer.slice(idx+1);
+          if(line)handleMessage(line);
+        }
+      }
+    }
+  }catch(e){if(connected)log('读取失败：'+e.message,'error');}
+  finally{if(connected){log('串口连接已断开','error');await disconnect(false);}}
+}
+async function connect(){
+  if(!('serial' in navigator)){log('当前浏览器不支持 Web Serial','error');return;}
+  try{
+    port=await navigator.serial.requestPort();await port.open({baudRate:Number($('baud').value)});
+    writer=port.writable.getWriter();reader=port.readable.getReader();rxBuffer='';setConnected(true);
+    log('串口已打开：'+$('baud').value+' baud','ok');
+    readLoop();await sendCommand('PING');
+  }catch(e){log('连接失败：'+e.message,'error');try{if(port&&port.readable)await port.close();}catch(_){}port=null;setConnected(false);}
+}
+async function disconnect(closePort=true){
+  const wasConnected=connected;connected=false;setConnected(false);busy=false;
+  clearTimeout(resultTimer);resultTimer=null;
+  try{if(reader){await reader.cancel();reader.releaseLock();}}catch(_){}
+  try{if(writer){writer.releaseLock();}}catch(_){}
+  reader=null;writer=null;
+  if(closePort&&port){try{await port.close();}catch(e){log('关闭失败：'+e.message,'error');}}
+  if(wasConnected)log('已断开串口');
+}
+$('connect').onclick=connect;
+$('disconnect').onclick=()=>disconnect();
+$('clr').onclick=()=>{resetCanvas();showResult('--','等待识别',connected?'请手写数字后点击识别':'尚未连接设备');showBars(Array(10).fill(0));};
+$('clearLog').onclick=()=>terminal.innerHTML='';
+$('commandForm').onsubmit=e=>{e.preventDefault();const input=$('command');sendCommand(input.value);input.value='';};
+$('rec').onclick=async()=>{
+  if(!connected||busy)return;
+  const px=to28();if(!px){showResult('--','请先书写数字','画板为空');return;}
+  busy=true;$('rec').disabled=true;showResult('...','识别中','正在发送 784 字节');
+  clearTimeout(resultTimer);
+  resultTimer=setTimeout(()=>{if(!busy)return;busy=false;$('rec').disabled=!connected;showResult('!','等待超时','请检查主程序与权重文件');log('错误：15 秒内未收到识别结果','error');},15000);
+  try{
+    const frame=new Uint8Array(789);frame[0]=0xA5;frame[1]=0x5A;frame[2]=784&255;frame[3]=784>>8;frame.set(px,4);
+    let check=frame[2]^frame[3];for(let i=0;i<784;i++)check^=px[i];frame[788]=check;
+    log('TX  二进制识别帧（784 像素）','tx');await writeBytes(frame);
+  }catch(e){showResult('!','发送失败',e.message);log('发送失败：'+e.message,'error');busy=false;$('rec').disabled=!connected;}
+};
+navigator.serial?.addEventListener('disconnect',e=>{if(e.target===port&&connected){log('设备已被移除','error');disconnect(false);}});
+window.addEventListener('beforeunload',e=>{if(connected){e.preventDefault();e.returnValue='';}});
+resetCanvas();showBars(Array(10).fill(0));
+if(!('serial' in navigator))$('support').textContent='当前浏览器不支持 Web Serial。';
+</script>
+</body>
+</html>
