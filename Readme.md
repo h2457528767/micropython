@@ -7,7 +7,7 @@
  - [NUCLEO-C562RE](https://www.st.com/en/evaluation-tools/nucleo-c562re.html)
  - [FPB-RA6E2](https://www.renesas.com/en/design-resources/boards-kits/fpb-ra6e2)
  - [WT99P4C5-S1](https://www.wireless-tag.com/product-item-84.html)
-
+ - [FPB-RA4E2](https://www.renesas.cn/zh/design-resources/boards-kits/fpb-ra4e2)
 
 ## Library
 

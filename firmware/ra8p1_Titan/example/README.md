@@ -2,7 +2,7 @@
 
 这 7 个脚本覆盖 40 针排针（J18）的全部已使能外设，外加板载 microSD 卡。
 全部只用 `machine` / `time` / `os` 标准模块，可以直接在 Thonny 里打开、按
-**F5** 运行，也可以"上传到设备"——固件的根目录就是板上那张卡。
+**F5** 运行，也可以"上传到设备"——固件根目录是 NOR Flash 和 SD 卡。
 
 | 脚本 | 覆盖外设 | 需要外部接线 |
 | --- | --- | --- |
@@ -21,17 +21,16 @@
 
 1. **时间基准**：`time.ticks_us()` / `time.ticks_ms()` 实机实测正常推进
    （20 ms 忙等 = 20 003 µs，系统时钟 1 GHz）。脚本仍统一用 `ticks_us()` 忙等，
-   精度更高，也不依赖 tick 状态。早期日志曾记录 `sleep_ms()` 卡死，现已判定为
-   误判：连读两次 `ticks_ms()` 本该相等，那不是冻结的证据。
+   精度更高，也不依赖 tick 状态。
 
 2. **文件系统在 microSD 卡上**：固件把 SDHIMMC0（板载 CN1 卡座）挂到 `/`，
    所以 `os.listdir("/")`、`open("x.py","w")`、Thonny 的"上传到设备"都直接落在
    卡上；往卡里放 `main.py` 上电就会自动执行。卡没插或不是 FAT 时固件不会格式化，
    `open(...,"w")` 会抛 `OSError: [Errno 19] ENODEV`——这就是"上传失败"的唯一原因。
 
-3. **控制台占用 SCI8**：`machine.UART(8)` 被保留（抛 `ValueError`），
-   所以没有可用的 `machine.UART`；排针 P805/P806 是 SCI8 的 A 组，只能当
-   GPIO/ADC。
+3. **控制台占用 SCI8**：`machine.UART(8)` 被保留，
+   没有可用的 `machine.UART`；
+   排针 P805/P806 是 SCI8 的 A 组，只能当 GPIO/ADC。
 
 ## 端口能力速查
 
