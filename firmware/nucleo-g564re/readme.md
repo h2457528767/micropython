@@ -1,19 +1,12 @@
-# NUCLEO-G564RE MicroPython 固件（Zephyr 版）——Arduino 引脚功能说明
+# NUCLEO-G564RE MicroPython 固件说明
 
 目标板：ST Nucleo-G564RE（STM32G564RET6，LQFP64，板号 MB2067B）
 原理图依据：`mb2067-schematic.pdf`
 固件来源：MicroPython master 分支 `ports/zephyr` + Zephyr `main`（4.5.99）
 板级定义：上游 `zephyr/boards/st/nucleo_g564re`
 
-> **更新**：Zephyr 树升到 `1faf2bfd`，据此
-> ① 打开了 **ADC**，A0–A5 可直接 `ADC("A0")`；
-> ② 启用 **`/flash` 文件系统**，开机自动挂载；
-> ③ **A0–A5** 模拟输入；
-> 硬件 I2C/SPI 上游仍然缺节点，继续用 `SoftI2C`/`SoftSPI`。
 
----
-
-## 1. 编译产物
+## 编译产物
 
 
 体积（链接器 Memory Region 报告 + `arm-none-eabi-size -A`，已验证）：
@@ -34,25 +27,25 @@ Flash 分区
 | `application` | `0x08000000` | 384 KiB | MicroPython 固件 |
 | `storage` | `0x08060000` | 128 KiB | littlefs，挂载为 `/flash`（见 §4.6） |
 
-## 2. 烧录与 REPL
+## 烧录与 REPL
 
 使用 STM32CubeProgrammer 软件，上传 hex 固件即可。
 
 REPL：串口 **115200 8N1**，走 ST-Link 虚拟串口（LPUART1，PA2/PA3）。
 `Ctrl-A` 进入 REPL 原始模式可粘贴代码，`Ctrl-D` 软复位。
 
-## 3. Arduino Uno V3 引脚映射与功能
+## 引脚功能
 
-全部 20 个引脚都能用 **Arduino 名字**直接访问（与官方 STM32 端口写法一致）：
+全部 20 个引脚可用 **Arduino** 直接访问；
 
 | Arduino | MCU 引脚 | GPIO | ADC | PWM | 备注 |
 | --- | --- | :-: | :-: | :-: | --- |
-| A0 | PA0 | ✔ | ✔ `adc1` ch1 | ✘（让给 ADC） | |
-| A1 | PA1 | ✔ | ✔ `adc1` ch2 | ✘（让给 ADC） | |
-| A2 | PA5 | ✔ | ✔ `adc2` ch13 | ✘（让给 ADC） | PA5 只在 ADC2 上有输入 |
-| A3 | PB0 | ✔ | ✔ `adc1` ch15 | ✘（让给 ADC） | 原 `pwm17` 互补输出 |
-| A4 | PB11 | ✔ | ✔ `adc1` ch14 | ✘（让给 ADC） | 原 `pwm2` ch4 |
-| A5 | PC1 | ✔ | ✔ `adc1` ch7 | ✘（让给 ADC） | 原 `pwm14` ch1 |
+| A0 | PA0 | ✔ | ✔ `adc1` ch1 | ✘（ADC） | |
+| A1 | PA1 | ✔ | ✔ `adc1` ch2 | ✘（ADC） | |
+| A2 | PA5 | ✔ | ✔ `adc2` ch13 | ✘（ADC） | PA5 在 ADC2 输入 |
+| A3 | PB0 | ✔ | ✔ `adc1` ch15 | ✘（ADC） | `pwm17` 互补输出 |
+| A4 | PB11 | ✔ | ✔ `adc1` ch14 | ✘（ADC） | `pwm2` ch4 |
+| A5 | PC1 | ✔ | ✔ `adc1` ch7 | ✘（ADC） | `pwm14` ch1 |
 | D0 | PD11 | ✔ | — | ✔ `pwm4` ch2 | UART4_RX、I2C2_SDA |
 | D1 | PD12 | ✔ | — | ✔ `pwm4` ch3 | UART4_TX、I2C2_SCL |
 | D2 | PC7 | ✔ | — | ✔ `pwm3` ch2 | I2C2_SDA(alt) |
@@ -63,23 +56,22 @@ REPL：串口 **115200 8N1**，走 ST-Link 虚拟串口（LPUART1，PA2/PA3）�
 | D7 | PC6 | ✔ | — | ✔ `pwm3` ch1 | |
 | D8 | PB6 | ✔ | — | ✔ `pwm4` ch4 | I2C1_SCL |
 | D9 | PB15 | ✔ | — | ✔ `pwm15` ch2 | SPI2_MOSI |
-| D10 | PB7 | ✔ | — | ✔ `pwm12` ch2 | SPI1_NSS（默认不占用，见 §4.5） |
+| D10 | PB7 | ✔ | — | ✔ `pwm12` ch2 | SPI1_NSS（默认不占用） |
 | D11 | PB2 | ✔ | — | ✔ `pwm3` ch4 | SPI1_MOSI |
 | D12 | PC11 | ✔ | — | ✔ `pwm4` ch1 | SPI1_MISO |
-| D13 | PG3 | ✔ | — | ✔ `pwm20` ch4（互补输出） | **板载 LD1 绿灯**、SPI1_SCK |
+| D13 | PG3 | ✔ | — | ✔ `pwm20` ch4（互补输出） | 板载 LD1 绿灯、SPI1_SCK |
 | D14 | PB9 | ✔ | — | ✘ | I2C1_SDA（Arduino SDA） |
 | D15 | PA15 | ✔ | — | ✘ | I2C1_SCL（Arduino SCL） |
 
-ADC 通道号即 STM32 的单端输入编号（INPn），与 `adc1_inpN_pXY` 引脚表一致。
+ADC 通道号即 STM32 的单端输入编号。
 
-**A0–A5 模拟输入**
+A0–A5 模拟输入
 
+板上别名：`LED` = PG3（同 D13），`USER_BUTTON` = PC13（板载 USER 按键）。
 
-板上另有别名：`LED` = PG3（同 D13），`USER_BUTTON` = PC13（板载 USER 按键）。
+## Python 用法
 
-## 4. Python 用法
-
-### 4.1 数字 I/O
+### 数字 I/O
 
 ```python
 from machine import Pin
@@ -104,7 +96,7 @@ btn.irq(trigger=Pin.IRQ_FALLING, handler=lambda p: print("press"))
 引脚名大小写敏感，必须是 `"D13"`/`"A0"` 这种 Arduino 名称；
 `Pin(13)` 这类纯整数在本端口不支持（Zephyr 端口的编号规则不同）。
 
-### 4.2 PWM
+### PWM
 
 ```python
 from machine import PWM
@@ -133,7 +125,7 @@ a = PWM(("pwm2", 2), freq=1000, duty_u16=65535 // 2)
 - 计数时钟 = 160 MHz / (`st,prescaler`+1) = **1 MHz**（overlay 里给 TIM2/3/4/12/13/15/20
   都设了 `st,prescaler=<159>`），所以 `duty_ns` 的分辨率是 1 µs，最低频率约 1 Hz 量级。
 
-### 4.3 串口
+### 串口
 
 ```python
 from machine import UART
@@ -156,7 +148,7 @@ timeout_char=0, flow=0`（`flow` 取 `UART.RTS`/`UART.CTS` 组合，需硬件支
 `UART("uart@40004c00", baudrate=115200, data_bits=8, parity_bits=…, stop_bits=…, timeout=…)`。
 改波特率用 `u.init(baudrate=9600)` 或重新构造。
 
-### 4.4 ADC
+### ADC
 
 ```python
 from machine import ADC
@@ -189,7 +181,7 @@ b2 = ADC(("adc2", 13))        # 与 ADC("A2") 等价
 - `ADC("A0")` 依赖 overlay 里 `micropython-arduino` 节点的 `io-channels` 与
   `zephyr,user` 的 `io-channels` 两处一致，改表时两边都要改。
 
-### 4.5 I2C / SPI（软件模拟）
+### I2C / SPI
 
 ```python
 from machine import Pin, SoftI2C, SoftSPI
@@ -210,7 +202,7 @@ cs = Pin("D10", Pin.OUT, value=1)
 ```
 
 
-### 4.6 文件系统与存储
+### 文件系统
 
 本固件打开了 Flash 驱动 + `flash_map` + littlefs，
 挂载点为 **`/flash`**：
@@ -226,7 +218,7 @@ print(os.listdir("/flash"))  # ['main.py']
 ```
 
 
-### 4.7 单总线外设示例：DHT11 温湿度
+### 单总线
 
 DHT11/DHT22 这类单总线器件是**时序敏感**的，正好用来检验这个端口的位带能力。
 
@@ -245,7 +237,7 @@ d.release()                         # 用完把脚还给系统（本端口没有
 
 
 
-## 5. 已知限制
+## 限制
 
 1. **硬件 I2C / SPI 不可用** 当前 Zephyr `main` 里 STM32G5 系列还缺：
    - 设备树节点：`dts/arm/st/g5/stm32g5.dtsi` 里有 ADC、USART、LPUART、定时器，
