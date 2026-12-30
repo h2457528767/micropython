@@ -9,6 +9,7 @@
  - [WT99P4C5-S1](https://www.wireless-tag.com/product-item-84.html)
  - [FPB-RA4E2](https://www.renesas.cn/zh/design-resources/boards-kits/fpb-ra4e2)
  - [NUCLEO-G564RE](https://www.st.com.cn/zh/evaluation-tools/nucleo-g564re.html)
+ - [NUCLEO-H7P5II](https://www.st.com.cn/zh/evaluation-tools/nucleo-h7p5ii.html)
 
 
 ## Library
@@ -44,4 +45,5 @@
  - LCD Show
  - INA219 Power measure
  - GPS module
+ - L3G4200D module
 
