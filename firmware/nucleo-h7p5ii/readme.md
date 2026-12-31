@@ -338,20 +338,6 @@ print(open("/hello.txt").read())
 3. 确认地址信息正确后执行烧录，并勾选 Verify。
 4. 烧录完成后复位板子。
 
-如果使用 `.bin` 文件：
-
-- 文件：`firmware/nucleo_h7p5ii-micropython.bin`
-- 起始地址：`0x08000000`
-
-`.hex` 文件自带绝对地址，优先使用它。
-
-如果使用命令行工具且已安装 ST 的 `STM32_Programmer_CLI.exe`，可参考：
-
-```powershell
-STM32_Programmer_CLI.exe -c port=SWD -w firmware\nucleo_h7p5ii-micropython.hex -v -rst
-```
-
-具体参数以本机安装的 CubeProgrammer 版本为准。
 
 ### 7.3 在 Thonny 中打开 REPL
 
@@ -376,12 +362,7 @@ print(os.uname())
 
 ## 8. 板上测试
 
-测试脚本位于 `tests/`。推荐先用 Thonny 将整个 `tests` 目录上传到板子的
-根目录（或逐个上传），然后在 REPL 中执行：
-
-```python
-exec(open("/tests/test_info.py").read())
-```
+测试脚本位于 `tests/` 
 
 测试顺序与接线要求：
 
@@ -399,8 +380,7 @@ exec(open("/tests/test_info.py").read())
 
 注意事项：
 
-- **SPI 测试**：D11=PB2（MOSI）接 D12=PC11（MISO）。D13=PG9（SCK）兼
-  LD1，所以测试时 LED1 会闪。不要用长线，1 MHz 下短跳线即可。
+- **SPI 测试**：D11=PB2（MOSI）接 D12=PC11（MISO）。
 - **UART 测试**：D1=PD12（TX）接 D0=PD11（RX）。UART4 与 REPL 的 USART2
   是不同外设，不会抢占 REPL。
 - **ADC 测试**：用 3.3 V 和 GND 直接接 ADC 输入前，确认引脚和电压范围；
@@ -413,27 +393,19 @@ exec(open("/tests/test_info.py").read())
 - **文件系统**：测试会创建并删除 `/_mp_test.txt`，不会改动其他文件。
 - **PWM 测试**会改变 LED2/LED3 的显示状态，结束后调用 `deinit()`。
 - **GPIO 测试**中的按钮中断只在 5 秒窗口内有效；没按键不会视为程序错误。
-- 建议每个测试之间复位一次板子（按 RESET 或在 REPL 执行软复位）。部分测试
-  会重新配置共用焊盘，例如 `test_info.py`/`test_gpio.py` 操作 D13/PG9 后，
-  后续 SPI1 测试需要重新初始化引脚。
-
-这些脚本的预期结果需要在真实板子上确认；目前仅完成了代码和语法检查，
-未做硬件运行验证。
 
 ---
 
 ## 限制
 
-1. **硬件未验证**：这是最重要的限制。UART/SPI/I2C 的引脚复用、ADC
-   时钟和 RTC LSE 起振都需要上板确认。
-2. **WDT 未启用**：没有 `machine.WDT`。H7P 的 watchdog 设备树和驱动
+
+**WDT 未启用**：没有 `machine.WDT`。H7P 的 watchdog 设备树和驱动
    适配需要后续补齐。
-3. **RTC 功能有限**：没有 alarm/wakeup、备份寄存器接口。
-4. **通用 PWM 不足**：只有 LED 的 3 路 PWM，尚未把 D3/D5/D6/D9 等
-   Arduino 引脚映射到定时器通道。
-5. **ADC/PWM 构造器不接受 `Pin` 对象**：使用名称字符串形式。
-6. **无网络/USB/CAN**：不适合需要这些接口的应用。
-7. **未在真实硬件上验证低功耗和掉电保持**。
-8. **本地修改**：Zephyr 和 MicroPython 树带有本项目的补丁。如果未来要
-   合并上游版本，需要重新审视设备树、ADC 校准、RTC 和文件系统补丁。
+   
+**RTC 功能有限**：没有 alarm/wakeup、备份寄存器接口。
+
+**通用 PWM 不足**：只有 LED 的 3 路 PWM
+
+**ADC/PWM 构造器不接受 `Pin` 对象**：使用名称字符串形式。
+
 
